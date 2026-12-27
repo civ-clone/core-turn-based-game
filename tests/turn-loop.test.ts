@@ -47,6 +47,38 @@ describe('the turn loop', (): void => {
     expect(started).to.deep.equal([1, 2]);
   });
 
+  it('goes on to whatever else listens for the turn when a Start rule throws, and logs the error', (): void => {
+    const { engine, rules } = setUp(),
+      { error } = console,
+      failure = new Error('failed'),
+      logged: unknown[] = [],
+      heard: number[] = [];
+
+    rules.register(
+      new Start(
+        new Effect((): void => {
+          throw failure;
+        })
+      )
+    );
+    engine.on('turn:start', (turn: number): void => void heard.push(turn));
+
+    console.error = (...args: unknown[]): void => void logged.push(...args);
+
+    try {
+      engine.emit('game:start');
+      engine.emit('turn:end');
+    } finally {
+      console.error = error;
+    }
+
+    expect(heard).to.deep.equal([1, 2]);
+    expect(logged).to.have.length(2);
+    expect(
+      logged.every((entry: unknown): boolean => entry === failure)
+    ).to.equal(true);
+  });
+
   it('waits after a turn that ended the game, until the players keep playing', (): void => {
     const { engine, gameResult, rules, turn, started } = setUp();
 

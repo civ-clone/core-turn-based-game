@@ -77,7 +77,14 @@ export const getEvents = (
     [
       'turn:start',
       (): void => {
-        ruleRegistry.process(Start, turn);
+        // Logged, not thrown, as an error in a player's `TurnStart` rules is: the emitter catches nothing, so whatever
+        //  listens after this, such as the ruleset starting the first player's turn, would never hear of the turn and
+        //  the game would stop (civ-clone/web-renderer#2374).
+        try {
+          ruleRegistry.process(Start, turn);
+        } catch (e) {
+          console.error(e);
+        }
       },
     ],
     // A loaded game picks up where it was, neither waiting on the game loaded before it nor held as that one was: a
